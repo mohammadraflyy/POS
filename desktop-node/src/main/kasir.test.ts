@@ -2795,6 +2795,20 @@ describe('previewCart', () => {
     expect(result.lines[0].subtotal).toBe(62000_00 * 11)
   })
 
+  it('accepts the saved price of the sale being edited after its cost has risen', () => {
+    const db = seedDb()
+    db.update(productUnits).set({ hargaJual: 10000_00 }).where(eq(productUnits.id, 102)).run()
+    const { saleId } = checkout(db, {
+      metodePembayaran: 'bon', namaPelanggan: 'Bu Siti', dibayar: null, userId: 1,
+      items: [{ productId: 2, productUnitId: null, qty: 1 }],
+    })
+    db.update(productUnits).set({ hargaPokok: 11000_00 }).where(eq(productUnits.id, 102)).run()
+    const items = [{ productId: 2, productUnitId: null, qty: 1, hargaJual: 10000_00 }]
+
+    expect(() => previewCart(db, { items })).toThrow('di bawah harga pokok')
+    expect(previewCart(db, { items, saleId }).total).toBe(10000_00)
+  })
+
   it('flags only the line that pushes a combined total over stock', () => {
     const db = seedDb()
 

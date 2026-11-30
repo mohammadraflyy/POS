@@ -7,6 +7,7 @@ import { withAuth, type HttpRequest, type HttpResponse } from '../context'
 interface PriceCartBody {
   items: { productId: number; productUnitId: number | null; qty: number; hargaJual?: number | null; diskon?: number | null }[]
   diskonNota?: number | null
+  saleId?: number | null
 }
 
 export async function handleCartsRoutes(
@@ -35,6 +36,7 @@ export async function handleCartsRoutes(
     const result = previewCart(db, {
       items,
       diskon: input.diskonNota == null ? null : toCents(input.diskonNota),
+      saleId: input.saleId,
     })
 
     return {

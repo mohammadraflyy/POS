@@ -488,7 +488,7 @@ class LiveStore extends ChangeNotifier {
   }
   Future<void> _price(int revision) async {
     try {
-      final result = await api.price(List.of(items), discount);
+      final result = await api.price(List.of(items), discount, saleId: editingSaleId);
       if (_closed || revision != _revision) return;
       if (result.lines.length != items.length) throw const ApiFailure('Jumlah baris harga dari PC tidak sesuai keranjang.');
       price = result;

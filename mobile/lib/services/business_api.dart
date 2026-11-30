@@ -13,8 +13,8 @@ class BusinessApi {
     final result = jsonObject(await get('/v1/customers'));
     return (result['names'] as List).map((name) => name.toString()).toList();
   }
-  Future<ServerPrice> price(List<LiveCartItem> items, num discount) async => ServerPrice.fromJson(jsonObject(await post('/v1/carts/price', {
-    'items': items.map((i) => i.toJson()).toList(), 'diskonNota': discount,
+  Future<ServerPrice> price(List<LiveCartItem> items, num discount, {int? saleId}) async => ServerPrice.fromJson(jsonObject(await post('/v1/carts/price', {
+    'items': items.map((i) => i.toJson()).toList(), 'diskonNota': discount, if (saleId != null) 'saleId': saleId,
   })));
   Future<Map<String, dynamic>> checkout(Map<String, dynamic> input) async => jsonObject(await post('/v1/sales', input));
   Future<Map<String, dynamic>> sales(Map<String, String> filters) async => jsonObject(await get('/v1/sales', filters));

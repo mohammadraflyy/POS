@@ -585,6 +585,16 @@ void main() {
       expect(lines.map((l) => l['stokCukup']), [true, false]);
     });
 
+    test('accepts the saved price of the nota being edited after its cost has risen', () {
+      final db = seedDb();
+      final saleId = checkout(db, bon([mie1])).saleId;
+      db.execute('UPDATE product_units SET harga_pokok = 350000 WHERE id = 102');
+      const savedLine = CartItemInput(productId: 2, qty: 1, hargaJual: 300000);
+
+      expect(() => previewCart(db, [savedLine]), throwsBusiness('Harga Mie Instan di bawah harga pokok satuan PCS.'));
+      expect(previewCart(db, [savedLine], saleId: saleId)['total'], 3000);
+    });
+
     test('still rejects bad input', () {
       final db = seedDb();
 

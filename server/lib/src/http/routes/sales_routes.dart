@@ -54,7 +54,7 @@ void addSalesRoutes(Router router, ApiContext ctx) {
       throw BadRequest('items wajib diisi.');
     }
 
-    return json(previewCart(db, _cartItems(body), diskonNota: _centsOr(body, 'diskonNota')));
+    return json(previewCart(db, _cartItems(body), diskonNota: _centsOr(body, 'diskonNota'), saleId: body.intOr('saleId')));
   });
 
   router.post('/v1/sales', (Request request) async {

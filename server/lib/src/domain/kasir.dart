@@ -317,10 +317,14 @@ DateTime parseTanggalTransaksi(String tanggal) {
 }
 
 /// Prices a cart exactly like checkout would, without writing anything.
-Map<String, Object?> previewCart(Db db, List<CartItemInput> items, {int? diskonNota}) {
+///
+/// [saleId] is the nota being edited: its saved prices stay valid the same way updateSale
+/// keeps them, even when today's cost has risen above them.
+Map<String, Object?> previewCart(Db db, List<CartItemInput> items, {int? diskonNota, int? saleId}) {
   _assertItems(items);
 
-  final lines = _resolveItems(db, items, allowStockShortage: true);
+  final savedItems = saleId == null ? const <Row>[] : db.select('SELECT * FROM sale_items WHERE sale_id = ?', [saleId]);
+  final lines = _resolveItems(db, items, allowStockShortage: true, savedItems: savedItems);
   final subtotal = lines.fold<int>(0, (sum, line) => sum + line.subtotal);
   final modal = lines.fold<int>(0, (sum, line) => sum + (line.qty * line.hargaPokok).round());
   final diskon = diskonNota ?? 0;

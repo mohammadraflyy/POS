@@ -331,6 +331,8 @@ export interface PreviewCartInput {
   items: CartItemInput[]
   /** whole cents off the whole bill, applied after every line's own discount */
   diskon?: number | null
+  /** the sale being edited - its saved prices stay valid, as updateSale keeps them */
+  saleId?: number | null
 }
 
 export interface PreviewCartLine extends ResolvedItem {
@@ -362,7 +364,8 @@ export function previewCart(db: BetterSQLite3Database<typeof schema>, input: Pre
     }
   }
 
-  const resolvedItems = resolveItems(db, input.items, { allowStockShortage: true })
+  const savedItems = input.saleId == null ? [] : db.select().from(saleItems).where(eq(saleItems.saleId, input.saleId)).all()
+  const resolvedItems = resolveItems(db, input.items, { allowStockShortage: true, savedItems })
   const lines: PreviewCartLine[] = resolvedItems.map((line) => ({ ...line, subtotal: lineSubtotal(line) }))
   const subtotal = lines.reduce((sum, line) => sum + line.subtotal, 0)
   const diskonNota = input.diskon ?? 0
