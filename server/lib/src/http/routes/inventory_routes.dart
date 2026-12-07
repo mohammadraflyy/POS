@@ -11,6 +11,7 @@ import '../../domain/master_satuan.dart';
 import '../api.dart';
 
 const _maxUploadBytes = 20 * 1024 * 1024;
+const _xlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /// An uploaded spreadsheet: the raw file as the request body, its name in `?fileName=`
 /// (the extension decides how it is read).
@@ -68,6 +69,12 @@ void addInventoryRoutes(Router router, ApiContext ctx) {
     requireUser(ctx, request);
 
     return json({'data': searchProductsQuick(db, request.query('q') ?? '')});
+  });
+
+  router.get('/v1/products/export', (Request request) {
+    requireAdmin(ctx, request);
+
+    return file(buildProductsWorkbook(db, search: request.query('search') ?? request.query('q'), stockFilter: request.query('stockFilter')), 'produk.xlsx', _xlsx);
   });
 
   router.get('/v1/products/barcode/<code>', (Request request) {

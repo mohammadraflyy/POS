@@ -439,6 +439,33 @@ void main() {
       expect(product['stok'], 12);
     });
 
+    test('exports the products as an xlsx that imports straight back', () async {
+      final api = Api();
+
+      expect((await api.call('GET', '/v1/products/export', token: api.kasirToken)).status, 403);
+
+      final export = await api.call('GET', '/v1/products/export', token: api.adminToken);
+      expect(export.raw.headers['content-type'], contains('spreadsheetml'));
+
+      final bytes = await export.raw.read().expand((chunk) => chunk).toList();
+      final sheet = Excel.decodeBytes(bytes).tables['Produk']!;
+      final total = (await api.kasir('GET', '/v1/products'))['total'] as int;
+
+      expect(sheet.rows.first.map((cell) => cell?.value.toString()), ['Kode Item', 'Barcode', 'Nama Item', 'Kategori', 'Satuan', 'Harga Pokok', 'Harga Jual', 'Stok', 'Status']);
+      expect(sheet.maxRows, total + 1);
+
+      final filtered = await api.call('GET', '/v1/products/export?search=beras', token: api.adminToken);
+      final filteredBytes = await filtered.raw.read().expand((chunk) => chunk).toList();
+      expect(Excel.decodeBytes(filteredBytes).tables['Produk']!.maxRows, 2);
+
+      final outOfStock = await api.call('GET', '/v1/products/export?stockFilter=out', token: api.adminToken);
+      final outOfStockBytes = await outOfStock.raw.read().expand((chunk) => chunk).toList();
+      expect(Excel.decodeBytes(outOfStockBytes).tables['Produk']!.maxRows, ((await api.kasir('GET', '/v1/products?stockFilter=out'))['total'] as int) + 1);
+
+      final reimport = await api.call('POST', '/v1/products/import/products?fileName=produk.xlsx', token: api.adminToken, body: bytes);
+      expect(reimport.body, {'created': 0, 'updated': 0, 'unchanged': total, 'skipped': 0});
+    });
+
     test('refuses the old .xls format with a clear message', () async {
       final api = Api();
       final result = await api.call('POST', '/v1/products/import/barcode?fileName=lama.xls', token: api.adminToken, body: [1, 2, 3]);

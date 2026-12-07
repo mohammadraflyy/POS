@@ -163,6 +163,14 @@ class _ProductsScreenState extends State<ProductsScreen> {
     } catch (e) { if (mounted) showError(context, e); }
   }
 
+  /// Every product the current search and stock filter match, in the columns the product import reads.
+  Future<void> export() async {
+    try {
+      final file = await widget.api.productsExport(search: search, stockFilter: stockFilter);
+      if (mounted) await saveDownload(context, file, 'produk-${isoDate(DateTime.now())}.xlsx');
+    } catch (e) { if (mounted) showError(context, e); }
+  }
+
   @override Widget build(BuildContext context) {
     // a phone keeps one button in view and the rest behind ⋯, rather than a row cut off at the edge
     final phone = MediaQuery.sizeOf(context).width < 600;
@@ -180,6 +188,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
       if (widget.isAdmin && selectedIds.isNotEmpty) OutlinedButton.icon(onPressed: () => massInput(ticked: true), icon: const Icon(Icons.edit_outlined, size: 18), label: Text('Ubah massal (${selectedIds.length})')),
       if (widget.isAdmin && selectedIds.isNotEmpty) OutlinedButton.icon(onPressed: removeSelected,
         style: OutlinedButton.styleFrom(foregroundColor: errorColor), icon: const Icon(Icons.delete_outline), label: Text('Hapus terpilih (${selectedIds.length})')),
+      if (widget.isAdmin && isDesktop) OutlinedButton.icon(onPressed: export, icon: const Icon(Icons.download), label: const Text('Ekspor Excel')),
       if (widget.isAdmin && isDesktop) PopupMenuButton<(String, String)>(tooltip: 'Impor dari Excel',
         onSelected: (choice) => import(choice.$1, choice.$2),
         itemBuilder: (_) => const [

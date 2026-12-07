@@ -42,9 +42,8 @@ String _likeClause() => '(p.kode_item LIKE ? OR p.nama_item LIKE ? OR p.barcode 
 
 List<Object?> _likeParams(String search) => List.filled(3, '%$search%');
 
-Map<String, Object?> listProducts(Db db, {String? search, int page = 1, int? pageSize, String? stockFilter}) {
-  final size = pageSize != null && _validPageSizes.contains(pageSize) ? pageSize : _defaultPageSize;
-  final currentPage = page < 1 ? 1 : page;
+/// The WHERE clause shared by the paginated list and the unpaginated export, so they never drift apart.
+({String where, List<Object?> params}) _productFilter(String? search, String? stockFilter) {
   final hasSearch = search != null && search.isNotEmpty;
   final clauses = <String>[];
   if (hasSearch) clauses.add(_likeClause());
@@ -55,8 +54,17 @@ Map<String, Object?> listProducts(Db db, {String? search, int page = 1, int? pag
   } else if (stockFilter == 'warning') {
     clauses.add('p.stok <= 5000');
   }
-  final where = clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')}';
-  final params = hasSearch ? _likeParams(search) : <Object?>[];
+
+  return (
+    where: clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')}',
+    params: hasSearch ? _likeParams(search) : <Object?>[],
+  );
+}
+
+Map<String, Object?> listProducts(Db db, {String? search, int page = 1, int? pageSize, String? stockFilter}) {
+  final size = pageSize != null && _validPageSizes.contains(pageSize) ? pageSize : _defaultPageSize;
+  final currentPage = page < 1 ? 1 : page;
+  final (:where, :params) = _productFilter(search, stockFilter);
   final total = db.scalar<int>('SELECT count(*) FROM products p $where', params) ?? 0;
   final rows = db.select('$_productListSelect $where ORDER BY p.nama_item LIMIT ? OFFSET ?', [...params, size, (currentPage - 1) * size]);
 
@@ -66,6 +74,34 @@ Map<String, Object?> listProducts(Db db, {String? search, int page = 1, int? pag
     'lastPage': total == 0 ? 1 : (total / size).ceil(),
     'total': total,
   };
+}
+
+/// Every product a search and stock filter match as an `.xlsx`, not stopping at one page. The headers are
+/// the ones [importProducts] reads, so the file can be edited and imported straight back.
+List<int> buildProductsWorkbook(Db db, {String? search, String? stockFilter}) {
+  final (:where, :params) = _productFilter(search, stockFilter);
+  final rows = db.select('$_productListSelect $where ORDER BY p.nama_item', params);
+
+  return buildWorkbook([
+    SheetSpec(
+      name: 'Produk',
+      headers: const ['Kode Item', 'Barcode', 'Nama Item', 'Kategori', 'Satuan', 'Harga Pokok', 'Harga Jual', 'Stok', 'Status'],
+      rows: [
+        for (final row in rows)
+          [
+            row['kode_item'],
+            row['barcode'],
+            row['nama_item'],
+            row['category_name'],
+            row['satuan'] ?? '',
+            rupiahJson(row['harga_pokok'] as int),
+            rupiahJson(row['harga_jual'] as int),
+            row['stok'],
+            asBool(row['is_active']) ? 'Aktif' : 'Nonaktif',
+          ],
+      ],
+    ),
+  ]);
 }
 
 int? _resolveCategoryId(Db db, String? kategori) {

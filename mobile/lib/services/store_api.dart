@@ -39,6 +39,8 @@ class StoreApi extends BusinessApi {
   // --- products ---
   Future<Map<String, dynamic>> products(String search, int page, {int pageSize = 25, String? stockFilter}) =>
       getObject('/v1/products', _q({'search': search, 'page': page, 'pageSize': pageSize, 'stockFilter': stockFilter}));
+  Future<FileResponse> productsExport({String? search, String? stockFilter}) =>
+      file('/v1/products/export', query: _q({'search': search, 'stockFilter': stockFilter}));
   Future<Map<String, dynamic>> product(int id) => getObject('/v1/products/$id');
   Future<Map<String, dynamic>> productByBarcode(String code) => getObject('/v1/products/barcode/${Uri.encodeComponent(code)}');
   Future<Map<String, dynamic>> previewEfisiensiHarga(Map<String, dynamic> body) async =>
