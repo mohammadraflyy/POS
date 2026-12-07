@@ -110,7 +110,7 @@ SheetRows parseCsv(String text) {
 }
 
 class SheetSpec {
-  const SheetSpec({required this.name, required this.headers, required this.rows, this.title});
+  const SheetSpec({required this.name, required this.headers, required this.rows, this.title, this.bordered = false});
 
   final String name;
   final List<String> headers;
@@ -120,6 +120,9 @@ class SheetSpec {
 
   /// An optional merged title row above the headers.
   final String? title;
+
+  /// Draws a box around every cell of the table and bolds the headers, for sheets meant to be printed.
+  final bool bordered;
 }
 
 /// Builds an `.xlsx` with one sheet per [SheetSpec], columns sized to their content.
@@ -145,6 +148,16 @@ List<int> buildWorkbook(List<SheetSpec> sheets) {
       sheet.appendRow([for (final value in row) _cellValue(value)]);
     }
 
+    if (spec.bordered) {
+      final headerRow = spec.title == null ? 0 : 1;
+
+      for (var row = headerRow; row <= headerRow + spec.rows.length; row++) {
+        for (var column = 0; column < spec.headers.length; column++) {
+          sheet.cell(CellIndex.indexByColumnRow(columnIndex: column, rowIndex: row)).cellStyle = row == headerRow ? _boxedHeader : _boxed;
+        }
+      }
+    }
+
     for (var column = 0; column < spec.headers.length; column++) {
       final longest = spec.rows.fold<int>(spec.headers[column].length, (max, row) {
         final length = column < row.length ? (row[column] ?? '').toString().length : 0;
@@ -163,6 +176,10 @@ List<int> buildWorkbook(List<SheetSpec> sheets) {
 
   return workbook.encode()!;
 }
+
+final _thin = Border(borderStyle: BorderStyle.Thin);
+final _boxed = CellStyle(leftBorder: _thin, rightBorder: _thin, topBorder: _thin, bottomBorder: _thin);
+final _boxedHeader = _boxed.copyWith(boldVal: true, horizontalAlignVal: HorizontalAlign.Center);
 
 CellValue? _cellValue(Object? value) {
   return switch (value) {

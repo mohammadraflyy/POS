@@ -85,6 +85,7 @@ List<int> buildProductsWorkbook(Db db, {String? search, String? stockFilter}) {
   return buildWorkbook([
     SheetSpec(
       name: 'Produk',
+      bordered: true,
       headers: const ['Kode Item', 'Barcode', 'Nama Item', 'Kategori', 'Satuan', 'Harga Pokok', 'Harga Jual', 'Stok', 'Status'],
       rows: [
         for (final row in rows)

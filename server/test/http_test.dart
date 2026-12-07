@@ -454,6 +454,13 @@ void main() {
       expect(sheet.rows.first.map((cell) => cell?.value.toString()), ['Kode Item', 'Barcode', 'Nama Item', 'Kategori', 'Satuan', 'Harga Pokok', 'Harga Jual', 'Stok', 'Status']);
       expect(sheet.maxRows, total + 1);
 
+      // every cell is boxed for printing, the empty ones included
+      for (final row in sheet.rows) {
+        expect(row, hasLength(9));
+        expect(row.every((cell) => cell?.cellStyle?.leftBorder.borderStyle == BorderStyle.Thin && cell?.cellStyle?.bottomBorder.borderStyle == BorderStyle.Thin), isTrue);
+      }
+      expect(sheet.rows.first.first?.cellStyle?.isBold, isTrue);
+
       final filtered = await api.call('GET', '/v1/products/export?search=beras', token: api.adminToken);
       final filteredBytes = await filtered.raw.read().expand((chunk) => chunk).toList();
       expect(Excel.decodeBytes(filteredBytes).tables['Produk']!.maxRows, 2);
